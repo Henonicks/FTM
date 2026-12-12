@@ -117,7 +117,17 @@ bool convert_killrace(const nlohmann::json& json) {
 		});
 	}
 	std::ranges::sort(players, [](const std::string& p1, const std::string& p2) {
-		return get_points(p1) > get_points(p2);
+		const int points1 = get_points(p1);
+		const int points2 = get_points(p2);
+		if (points1 == points2) {
+			const int size1 = player_stats[p1].size();
+			const int size2 = player_stats[p2].size();
+			if (size1 == size2) {
+				return p1 < p2;
+			}
+			return size1 > size2;
+		}
+		return points1 > points2;
 	});
 	for (auto& x : player_stats | std::views::values) {
 		x.resize(std::min <size_t>(x.size(), 3));
