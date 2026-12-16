@@ -80,7 +80,7 @@ bool convert_killrace(const nlohmann::json& json) {
 	html << indent() << R"(<table class="leaderboard" style="margin: 0 auto;">)" << '\n';
 	html << indent(2) << "<thead>" << '\n';
 	html << indent(3) << "<tr>" << '\n';
-	html << indent(4) << std::format(R"(<th colspan="42">FUNament №{}: Killrace </td>)", funament_number) << '\n';
+	html << indent(4) << std::format(R"(<th colspan="42">FUNament №{}: Killrace </th>)", funament_number) << '\n';
 	html << indent(3) << "</tr>" << '\n';
 	html << indent(3) << "<tr>" << '\n';
 	html << indent(4) << R"(<th><img class="leaderboard-icon" src="../generic/leaderboard/assets/standing_icon.png" alt="Standing" title="Player standing"></th>)" << '\n';
@@ -322,7 +322,7 @@ bool convert_killrace(const nlohmann::json& json) {
 	}
 	html << indent(2) << "</tbody>" << '\n';
 	html << indent() << "</table>" << '\n';
-	html << indent() << R"(<footer style="text-align: center; font-size: 16px;">Built with &#128151; and a little bit of <a href="../../FTM">FUNament Table Maker</a>.</p>)" << '\n';
+	html << indent() << R"(<footer style="text-align: center; font-size: 16px;">Built with &#128151; and a little bit of <a href="../../FTM">FUNament Table Maker</a>.</p></footer>)" << '\n';
 	html << "</body>" << '\n';
 	html << "</html>" << '\n';
 	return true;
