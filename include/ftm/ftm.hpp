@@ -27,6 +27,8 @@ enum class scrim_types {
 	killrace,
 };
 
+bool confirm();
+
 bool convert(const nlohmann::json& json, scrim_types scrim_type);
 
 constexpr std::string indent(const size_t n = 1) {
@@ -38,4 +40,12 @@ constexpr std::string trim_off_quotes(const std::string_view s) {
 		return std::string(s.substr(1, s.size() - 2));
 	}
 	return std::string(s);
+}
+
+constexpr std::string to_lower(const std::string_view s) {
+	std::string res;
+	for (const char x : s) {
+		res += tolower(x);
+	}
+	return res;
 }

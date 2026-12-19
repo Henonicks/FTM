@@ -20,6 +20,24 @@
 #include "ftm/killrace.hpp"
 #include <iostream>
 
+bool confirm() {
+	char c;
+	while (std::cin >> c) {
+		if (tolower(c) != 'y' && tolower(c) != 'n') {
+			std::cout << "Invalid choice." << std::endl;
+		}
+		else if (tolower(c) == 'y') {
+			std::cout << "Proceeding." << std::endl;
+			return true;
+		}
+		else {
+			std::cout << "ok nvm" << std::endl;
+			break;
+		}
+	}
+	return false;
+}
+
 bool convert(const nlohmann::json& json, const scrim_types scrim_type)  {
 	switch (scrim_type) {
 	case scrim_types::killrace:
