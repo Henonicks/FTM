@@ -72,7 +72,7 @@ bool convert_killrace(const nlohmann::json& json) {
 	html << indent() << R"(<meta charset="UTF-8">)" << '\n';
 	html << indent() << R"(<meta name="viewport" content="width=device-width", initial-scale="1.0">)" << '\n';
 	html << indent() << std::format("<title>FUNament №{} leaderboard</title>", funament_number) << '\n';
-	html << indent() << R"(<link rel="icon" href="../generic/leaderboard/tab_icon.png">)" << '\n';
+	html << indent() << R"(<link rel="icon" href="../generic/leaderboard/assets/tab_icon.png">)" << '\n';
 	html << indent() << R"(<link rel="stylesheet" type="text/css" href="../generic/leaderboard/style.css">)" << '\n';
 	html << indent() << R"(<meta name="color-scheme" content="dark">)" << '\n'; // The background and content are dark enough to where I think any dark theme extensions are unnecessary
 
