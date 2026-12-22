@@ -1,7 +1,91 @@
+/**************************************************************************
+ * Copyright 2026 Ramskyi Roman
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+
+ * http://www.apache.org/licenses/LICENSE-2.0
+
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+***************************************************************************/
+
+
 #include "ftm/launch_options.hpp"
 
-extern const std::unordered_map <std::string, std::function <void(std::vector <std::string>)>> launch_option_functions = {
-	{"--generate-players", [](const std::vector <std::string>) {
+#include "ftm/exception.hpp"
+
+int argc;
+const char** argv;
+
+int opt_it = 1;
+
+void pass_options(const int argc_arg, const char* argv_arg[]) {
+	argc = argc_arg;
+	argv = argv_arg;
+}
+
+int curr_opt() {
+	return opt_it;
+}
+
+int adv_opt() {
+	return ++opt_it;
+}
+
+void exec(const std::string_view cmd) {
+	launch_option_functions.at(cmd.data())();
+}
+
+[[nodiscard]] std::string_view read_next(const bool fatal = false) {
+	if (adv_opt() < argc) {
+		return argv[curr_opt()];
+	}
+	if (fatal) {
+		throw missing_launch_option_argument_exception();
+	}
+	return "";
+}
+
+extern const std::unordered_map <std::string_view, std::function <void()>> launch_option_functions = {
+	{"--generate-players", [] {
 		GENERATE_PLAYERS = true;
+	}},
+	{"--jolly", [] {
+		JOLLY = true;
+	}},
+	{"-i", [] {
+		launch_option_functions.at("--input")();
+	}},
+	{"--input", [] {
+		INPUT_FILE = read_next(true);
+	}},
+	{"-p", [] {
+		launch_option_functions.at("--player")();
+	}},
+	{"--player-file", [] {
+		PLAYER_FILE = read_next(true);
+	}},
+	{"-o", [] {
+		launch_option_functions.at("--output")();
+	}},
+	{"--output", [] {
+		OUTPUT_FILE = read_next(true);
+	}},
+	{"-t", [] {
+		launch_option_functions.at("--scrim-type")();
+	}},
+	{"--scrim-type", [] {
+		SCRIM_TYPE = read_next(true);
+	}},
+	{"-s", [] {
+		launch_option_functions.at("--spec")();
+	}},
+	{"--spec", [] {
+		SPEC_FILE = read_next(true);
 	}},
 };

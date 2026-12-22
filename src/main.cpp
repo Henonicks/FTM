@@ -25,34 +25,35 @@
 #include "csv2json/csv2json.hpp"
 
 int main(const int argc, const char* argv[]) {
-	// buffer io to prevent race conditions
+	pass_options(argc, argv);
+	// buffer io to prevent race conditions (I think)
 	std::ios_base::sync_with_stdio(false);
 	std::cin.tie(nullptr);
 	std::cout.tie(nullptr);
 
-	for (int i = 1; i < argc; i++) {
-		try {
-			launch_option_functions.at(argv[i])({});
-		}
-		catch (const std::exception&) {
-			std::cerr << "Undefined command: " << argv[i] << ". Aborting.\n";
-			return 1;
-		}
+	for (;curr_opt() < argc; adv_opt()) {
+		// try {
+			exec(argv[curr_opt()]);
+		// }
+		// catch (const std::out_of_range&) {
+			// std::cerr << "Undefined command: " << argv[curr_opt()] << ". Aborting.\n";
+			// return 1;
+		// }
 	}
 
 	if (GENERATE_PLAYERS) {
-		std::cout << "Generating ../receptacle/players.txt based on which players showed up.\nConfirm (y/n): " << std::flush;
+		std::cout << std::format("Generating {} based on which players showed up.\nConfirm (y/n): ", PLAYER_FILE) << std::flush;
 		if (!confirm()) {
 			return 0;
 		}
 		std::ofstream players_write;
-		players_write.open("../receptacle/players.txt");
+		players_write.open(PLAYER_FILE.data());
 		if (!players_write.is_open()) {
 			std::cerr << "Couldn't open the file for writing! Aborting.\n";
 			return 1;
 		}
-		std::cout << "Converting ../receptacle/matches.csv into a JSON file." << std::endl;
-		auto res = csv2json::convert("../receptacle/matches.csv");
+		std::cout << std::format("Converting {} into a JSON file.", INPUT_FILE) << std::endl;
+		auto res = csv2json::convert(INPUT_FILE);
 		if (!res) {
 			std::cout << "Error occured, aborting." << std::endl;
 			return 1;
@@ -71,7 +72,7 @@ int main(const int argc, const char* argv[]) {
 		return 0;
 	}
 
-	std::cout << "Converting ../receptacle/matches.csv into leaderboard.html.\nConfirm (y/n): " << std::flush;
+	std::cout << std::format("Converting {} into {}.\nConfirm (y/n): ", INPUT_FILE, OUTPUT_FILE) << std::flush;
 	if (!confirm()) {
 		return 0;
 	}
@@ -79,7 +80,7 @@ int main(const int argc, const char* argv[]) {
 	std::cin >> funament_number;
 	std::cout << std::endl;
 
-	auto res = csv2json::convert("../receptacle/matches.csv");
+	auto res = csv2json::convert(INPUT_FILE);
 	if (!res) {
 		std::cout << "Error occured, aborting." << std::endl;
 		return 1;
@@ -87,7 +88,7 @@ int main(const int argc, const char* argv[]) {
 	nlohmann::json json = std::move(res.value());
 
 	std::ifstream players_file;
-	players_file.open("../receptacle/players.txt");
+	players_file.open(PLAYER_FILE.data());
 
 	if (!players_file.is_open()) {
 		std::cerr << "Couldn't open the player list!\n";
@@ -95,11 +96,11 @@ int main(const int argc, const char* argv[]) {
 	}
 	std::unordered_set <std::string> unique_players;
 	std::string curr_player;
-	while (std::getline(players_file, curr_player)) {
-		std::cout << curr_player << ' ' << (int)curr_player.size() << '\n';
+	while (players_file >> std::ws && std::getline(players_file, curr_player)) {
+		std::erase(curr_player, '\r');
+		std::erase(curr_player, '\n');
 		for (const nlohmann::json& x : json["data"]) {
 			const std::string json_name = trim_off_quotes(x["player"].get <std::string>());
-			std::cout << x["player"].get <std::string>() << ' ' << x["player"].size() << '\n';
 			const std::string lower_curr_player = to_lower(curr_player);
 			if (to_lower(json_name) == lower_curr_player) {
 				if (!unique_players.contains(lower_curr_player)) {

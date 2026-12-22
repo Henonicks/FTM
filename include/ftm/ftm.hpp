@@ -49,3 +49,5 @@ constexpr std::string to_lower(const std::string_view s) {
 	}
 	return res;
 }
+
+std::string_view get_seasonal_type();

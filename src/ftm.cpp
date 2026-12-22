@@ -18,6 +18,8 @@
 #include "ftm/ftm.hpp"
 
 #include "ftm/killrace.hpp"
+#include "ftm/launch_options.hpp"
+
 #include <iostream>
 
 bool confirm() {
@@ -46,4 +48,11 @@ bool convert(const nlohmann::json& json, const scrim_types scrim_type)  {
 		std::cerr << "Scrim type unimplemented!\n";
 		return false;
 	}
+}
+
+std::string_view get_seasonal_type() {
+	if (JOLLY) {
+		return "jolly";
+	}
+	return "normal";
 }

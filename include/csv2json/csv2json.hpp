@@ -20,141 +20,83 @@ using csv_t = std::vector<std::vector<std::string>>;
 using callback_t = std::function<void(const std::string &)>;
 
 namespace csv2json {
-	namespace __gnu_cxx _GLIBCXX_VISIBILITY(default) {
+
+
+	/// ------------------------------
+	// GNU C++ stoi port - the MinGW compiler's version crashes if the function tries to parse a number
+	// followed by non-number characters. This port makes this library cross-compatible between MinGW and other compilers.
+	// Names have been changed to be prefixed with "port" both just in case and to shut clangd up.
+	namespace port_gnu_cxx _GLIBCXX_VISIBILITY(default) {
 		_GLIBCXX_BEGIN_NAMESPACE_VERSION
 
 		  // Helper for all the sto* functions.
-		  template<typename _TRet, typename _Ret = _TRet, typename _CharT,
-			   typename... _Base>
+		  template<typename port_TRet, typename _Ret = port_TRet, typename port_CharT,
+			   typename... port_Base>
 			_Ret
-			__stoa(_TRet (*__convf) (const _CharT*, _CharT**, _Base...),
-			   const char* __name, const _CharT* __str, std::size_t* __idx,
-			   _Base... __base)
+			port_stoa(port_TRet (*port_convf) (const port_CharT*, port_CharT**, port_Base...),
+			   const char* port_name, const port_CharT* port_str, std::size_t* port_idx,
+			   port_Base... port_base)
 		{
-			_Ret __ret;
+			_Ret port_ret;
 
-			_CharT* __endptr;
+			port_CharT* port_endptr;
 
-			struct _Save_errno {
-				_Save_errno() : _M_errno(errno) { errno = 0; }
-				~_Save_errno() { if (errno == 0) errno = _M_errno; }
-				int _M_errno;
-			} const __save_errno;
+			struct port_Save_errno {
+				port_Save_errno() : port_M_errno(errno) { errno = 0; }
+				~port_Save_errno() { if (errno == 0) errno = port_M_errno; }
+				int port_M_errno;
+			} const port_save_errno;
 
-			struct _Range_chk {
+			struct port_Range_chk {
 				static bool
-				_S_chk(_TRet, std::false_type) { return false; }
+				port_S_chk(port_TRet, std::false_type) { return false; }
 
 				static bool
-				_S_chk(_TRet __val, std::true_type) // only called when _Ret is int
+				port_S_chk(port_TRet port_val, std::true_type) // only called when _Ret is int
 				{
-					return __val < _TRet(::__gnu_cxx::__numeric_traits<int>::__min)
-					  || __val > _TRet(::__gnu_cxx::__numeric_traits<int>::__max);
+					return port_val < port_TRet(::__gnu_cxx::__numeric_traits<int>::__min)
+					  || port_val > port_TRet(::__gnu_cxx::__numeric_traits<int>::__max);
 				}
 			};
 
-			const _TRet __tmp = __convf(__str, &__endptr, __base...);
+			const port_TRet port_tmp = port_convf(port_str, &port_endptr, port_base...);
 
-			if (__endptr == __str)
-				return __tmp;
+			if (port_endptr == port_str)
+				return port_tmp;
 			else if (errno == ERANGE
-			|| _Range_chk::_S_chk(__tmp, std::is_same<_Ret, int>{}))
-				std::__throw_out_of_range(__name);
+			|| port_Range_chk::port_S_chk(port_tmp, std::is_same<_Ret, int>{}))
+				std::__throw_out_of_range(port_name);
 			else
-				__ret = __tmp;
+				port_ret = port_tmp;
 
-			if (__idx)
-				*__idx = __endptr - __str;
+			if (port_idx)
+				*port_idx = port_endptr - port_str;
 
-			return __ret;
+			return port_ret;
 		}
 	}
 
 	inline int
-	  stoi(const std::string& __str, size_t* __idx = 0, int __base = 10)
-		{ return __gnu_cxx::__stoa<long, int>(&std::strtol, "stoi", __str.c_str(),
-						  __idx, __base); }
+	  stoi(const std::string& port_str, size_t* port_idx = 0, int port_base = 10)
+		{ return port_gnu_cxx::port_stoa<long, int>(&std::strtol, "stoi", port_str.c_str(),
+						  port_idx, port_base); }
+
+	/// ------------------------------
 
 	namespace options
 	{
 		// if true, first line of file will be treated as header.
-		bool header = true;
+		inline bool header = true;
 		// if true, output json will be beautified.
-		bool beautify = false;
+		inline bool beautify = false;
 		// name (key) of the entire json will be set as 'json_name'.
-		std::string json_name = "data";
+		inline std::string json_name = "data";
 		// default delimiter to separate the columns
-		char delimiter = ',';
+		inline char delimiter = ',';
 	} // namespace options
 
-	inline std::optional <nlohmann::json> convert(const std::string_view smthidkwhateverfuckoffcunt = "")
+	inline std::optional <nlohmann::json> convert(const std::string_view file_path)
 	{
-		std::map<std::string, std::shared_ptr<callback_t>> flags;
-
-		flags["-h"] = flags["--help"] = std::make_shared<callback_t>([](const std::string &next_arg) {
-			UNUSED(next_arg);
-			std::cout << "csv2json 0.1 - compiled: " << __DATE__ " " __TIME__ "\n"
-						"options:\n\t-h, --help\tprints this helpful message\n"
-						"\t-b, --beautify\tjson output will be beautified\n"
-						"\t-d, --delimiter\tmust be followed by a single character such as ';' or the word `tab` if the input file is tab separated. default is comma (,)\n"
-						"\t-n, --noheader\tfirst line will not be treated as header, field names will be automatically generated\n"
-						"example use:\n\tcsv2json meta/sample/points.csv --beautify\n"
-						"\tcsv2json meta/sample/points-noheader.csv --beautify --noheader\n"
-						"\tcsv2json meta/sample/points-tab-separated.csv --delimiter tab --beautify\n"
-						"\nhk@hasankaraman.dev\n";
-			std::exit(EXIT_SUCCESS); });
-
-		flags["-n"] = flags["--noheader"] = std::make_shared<callback_t>([&](const std::string &next_arg) {
-			UNUSED(next_arg);
-			options::header = false; });
-
-		flags["-b"] = flags["--beautify"] = std::make_shared<callback_t>([&](const std::string &next_arg) {
-			UNUSED(next_arg);
-			options::beautify = true; });
-
-		flags["-d"] = flags["--delimiter"] = std::make_shared<callback_t>([&](const std::string &next_arg) {
-			if (next_arg.size() == 1)
-				options::delimiter = next_arg.at(0);
-			else if (next_arg == "tab")
-			{
-				options::delimiter = '\t';
-			}
-			else
-			{
-				std::cerr << "invalid delimiter! try something like ','." << std::endl;
-			} });
-
-		int argc = 2;
-		char** argv;
-		std::vector<std::string> args;
-		{
-			/** we skip the index 0 of argv */
-			if (argc > 1) {
-				// args = std::vector<std::string>(argv + 1, argv + argc);
-			}
-			else
-			{
-				(*flags["--help"])("");
-				return std::nullopt;
-			}
-		}
-
-		std::string file_path = "../receptacle/matches.csv";
-		for (auto arg = args.begin(); arg != args.end(); ++arg)
-		{
-			if (flags.count(*arg))
-			{
-				std::string next_arg;
-				if (std::next(arg) != args.end())
-				{
-					next_arg = *std::next(arg);
-				}
-				(*flags[*arg])(next_arg);
-			}
-			if (arg == args.begin())
-				file_path = *arg;
-		}
-
 		if (file_path.empty())
 		{
 			std::cerr << "at least provide a filename :(\n";
@@ -163,7 +105,7 @@ namespace csv2json {
 
 		csv_t csv_data;
 
-		std::ifstream ifs(file_path);
+		std::ifstream ifs(file_path.data());
 		if (ifs.is_open())
 		{
 			std::string line;
@@ -244,7 +186,6 @@ namespace csv2json {
 			}
 			j["data"].push_back(j1);
 		}
-
 		return j;
 	}
 }
