@@ -7,13 +7,13 @@
   $"points" | ["", "Points", "Points"]
 }\
 
-/USED STATS[
-  "player", "place", "kills", "assists"
+/STAT LIST[
+  "place", "kills", "assists"
 ]\
 
 /ELEMENT CLASSES{
   $"standing" | "standing",
-  $"player" | "",
+  $"player" | "player",
   $"place" | "multistat",
   $"kills" | "multistat",
   $"assists" | "multistat",

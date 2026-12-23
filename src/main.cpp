@@ -32,13 +32,13 @@ int main(const int argc, const char* argv[]) {
 	std::cout.tie(nullptr);
 
 	for (;curr_opt() < argc; adv_opt()) {
-		// try {
+		try {
 			exec(argv[curr_opt()]);
-		// }
-		// catch (const std::out_of_range&) {
-			// std::cerr << "Undefined command: " << argv[curr_opt()] << ". Aborting.\n";
-			// return 1;
-		// }
+		}
+		catch (const std::out_of_range&) {
+			std::cerr << "Undefined command: `" << argv[curr_opt()] << "`. Aborting.\n";
+			return 1;
+		}
 	}
 
 	if (GENERATE_PLAYERS) {
@@ -76,9 +76,24 @@ int main(const int argc, const char* argv[]) {
 	if (!confirm()) {
 		return 0;
 	}
-	std::cout << "Enter the funament №: " << std::flush;
+	std::cout << "Enter the FUNament №: " << std::flush;
 	std::cin >> funament_number;
-	std::cout << std::endl;
+
+	{
+		std::cout << "Enter the FUNament date: " << std::flush;
+		std::string date;
+		std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+		std::getline(std::cin, date);
+		if (!date.empty()) {
+			FUNAMENT_DATE = date;
+		}
+		std::cout << "Enter the FUNament time (UTC): " << std::flush;
+		std::string time;
+		std::getline(std::cin, time);
+		if (!time.empty()) {
+			FUNAMENT_TIME = time;
+		}
+	}
 
 	auto res = csv2json::convert(INPUT_FILE);
 	if (!res) {

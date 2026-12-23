@@ -19,7 +19,9 @@
 
 #include "nlohmann/json.hpp"
 
-inline int funament_number; // the funament number will have to be picked by the person reading the code for now
+inline int funament_number;
+inline std::string FUNAMENT_DATE = "&lt;no date assigned&gt;", FUNAMENT_TIME = "&lt;no time assigned&gt;";
+inline int MAX_MATCHES = 3;
 
 inline std::vector <std::string> players; // the only players to put on the leaderboard
 
@@ -49,5 +51,23 @@ constexpr std::string to_lower(const std::string_view s) {
 	}
 	return res;
 }
+
+constexpr std::vector <std::string> tokenise_classes(const std::string_view s) {
+	std::vector <std::string> res;
+	std::string buffer;
+	for (const char x : s) {
+		if (x != ' ') {
+			buffer += x;
+		}
+		else {
+			res.push_back(buffer);
+			buffer.clear();
+		}
+	}
+	if (!buffer.empty()) {
+		res.push_back(buffer);
+	}
+	return res;
+};
 
 std::string_view get_seasonal_type();

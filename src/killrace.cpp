@@ -24,10 +24,15 @@
 
 #include <fstream>
 
-
 struct player_stats_t {
-	time_t began;
-	int place, kills, assists, points;
+	time_t began{};
+	std::map <std::string_view, int> stats;
+	int& operator [](const std::string_view& stat) {
+		return stats[stat];
+	}
+	constexpr int& points() {
+		return stats["points"];
+	}
 };
 
 std::map <std::string, std::vector <player_stats_t>> player_stats;
@@ -39,12 +44,31 @@ constexpr void append_class(std::string& s, const std::string_view class_name) {
 	s += class_name;
 }
 
-int get_points(const std::string& player) {
+int get_total_points(const std::string& player) {
 	int res{};
-	for (int i = 0; i < std::min <int>(3, player_stats[player].size()); i++) {
-		res += player_stats[player][i].points;
+	for (int i = 0; i < std::min <int>(MAX_MATCHES, player_stats[player].size()); i++) {
+		res += player_stats[player][i].points();
 	}
 	return res;
+}
+
+int get_points(const int stat_value, const henifig::value_array& stat_worth) {
+	return stat_worth[std::min <int>(stat_value, stat_worth.size()) - 1];
+}
+
+int get_points(const int stat_value, const int stat_worth) {
+	return stat_value * stat_worth;
+}
+
+int get_points(const int stat_value, const henifig::value_t& stat_worth) {
+	switch (stat_worth.index()) {
+	case henifig::array:
+		return get_points(stat_value, stat_worth.get <henifig::value_array>());
+	case henifig::longlong:
+	case henifig::ulonglong:
+		return get_points(stat_value, static_cast <int>(stat_worth));
+	default: return 0;
+	}
 }
 
 bool convert_killrace(const nlohmann::json& json) {
@@ -56,8 +80,8 @@ bool convert_killrace(const nlohmann::json& json) {
 		std::cerr << "Failed to open the spec! what(): " << e.what() << '\n';
 		return false;
 	}
+	const auto& stat_list = spec["STAT LIST"].get <henifig::value_array>();
 	// not yet needed due to the hardcoded nature. sorry btw
-	// const auto& stat_list = spec["STAT LIST"].get <henifig::value_array>();
 	// const auto& stat_translations = spec["STAT TRANSLATIONS"].get <henifig::value_map>();
 	// const auto& used_stats = spec["USED STATS"].get <henifig::value_array>();
 	const auto& element_classes = spec["ELEMENT CLASSES"].get <henifig::value_map>();
@@ -73,16 +97,20 @@ bool convert_killrace(const nlohmann::json& json) {
 	html << "<head>" << '\n';
 	html << indent() << R"(<meta charset="UTF-8">)" << '\n';
 	html << indent() << R"(<meta name="viewport" content="width=device-width" initial-scale="1.0">)" << '\n';
-	html << indent() << std::format("<title>FUNament №{} leaderboard</title>", funament_number) << '\n'; // TODO: timestamp footer
+	html << indent() << std::format("<title>FUNament №{} leaderboard</title>", funament_number) << '\n';
 	html << indent() << R"(<link rel="icon" href="../generic/leaderboard/assets/generic/tab_icon.png">)" << '\n';
 	html << indent() << R"(<link rel="stylesheet" type="text/css" href="../generic/leaderboard/style.css">)" << '\n';
 	html << indent() << R"(<meta name="color-scheme" content="dark">)" << '\n'; // The background and content are dark enough to where I think any dark theme extensions are unnecessary
 
+	// TODO: the table header should not be hardcoded either
 	html << std::format(R"(<body style="background-image: url('../generic/leaderboard/assets/{}/background.png');">)", get_seasonal_type()) << '\n';
 	html << indent() << std::format(R"(<table class="leaderboard {}" style="margin: 0 auto;">)", get_seasonal_type()) << '\n';
 	html << indent(2) << "<thead>" << '\n';
 	html << indent(3) << "<tr>" << '\n';
-	html << indent(4) << std::format(R"(<th colspan="42">FUNament №{}: Killrace </th>)", funament_number) << '\n';
+	html << indent(4) << R"(<th colspan="42">)";
+	html << indent(5) << std::format("FUNament №{}: Killrace\n", funament_number) << '\n';
+	html << indent(5) << std::format(R"(<footer style="font-size: 13px;">Started on {} @ {} UTC</footer>)", FUNAMENT_DATE, FUNAMENT_TIME);
+	html << indent(4) << "</th>";
 	html << indent(3) << "</tr>" << '\n';
 	html << indent(3) << "<tr>" << '\n';
 	html << indent(4) << R"(<th><img class="leaderboard-icon" src="../generic/leaderboard/assets/generic/standing_icon.png" alt="Standing" title="Player standing"></th>)" << '\n';
@@ -94,33 +122,31 @@ bool convert_killrace(const nlohmann::json& json) {
 	html << indent(3) << "</tr>" << '\n';
 	html << indent(2) << "</thead>" << '\n';
 	html << indent(2) << "<tbody>" << '\n';
-	for (const nlohmann::json& x : json) {
-		if (!trim_off_quotes(x["note"].get <std::string>()).empty()) {
+	for (const nlohmann::json& match_info : json) {
+		if (!trim_off_quotes(match_info["note"].get <std::string>()).empty()) {
 			continue;
 		}
-		std::string name = x["player"];
+		std::string name = match_info["player"];
 		name = trim_off_quotes(name);
-		player_stats[name].push_back({
-			.began = x["began_unix"],
-			.place = x["place"],
-			.kills = x["kills"],
-			.assists = x["assists"],
-			.points =
-				                                          // I ought to update the library at some point
-				static_cast <int>(stat_worth.at("place").get <henifig::value_array>()[
-					std::min(x["place"].get <size_t>(), stat_worth.at("place").get <henifig::value_array>().size()) - 1]) +
-				static_cast <int>(stat_worth.at("kills")) * x["kills"].get <int>() +
-				static_cast <int>(stat_worth.at("assists")) * x["assists"].get <int>(),
-		});
+		player_stats_t curr_stats = {
+			.began = match_info["began_unix"],
+		};
+		for (const henifig::value_t& stat : stat_list) {
+			curr_stats[stat] = match_info[stat];
+		}
+		for (const auto& stat : stat_worth) {
+			curr_stats.points() += get_points(match_info[stat.first].get <size_t>(), stat_worth.at(stat.first));
+		}
+		player_stats[name].push_back(curr_stats);
 	}
 	for (auto& x : player_stats | std::views::values) {
-		std::ranges::sort(x, [](const player_stats_t& s1, const player_stats_t& s2) {
-			return s1.points > s2.points;
+		std::ranges::sort(x, [](player_stats_t& s1, player_stats_t& s2) {
+			return s1.points() > s2.points();
 		});
 	}
 	std::ranges::sort(players, [](const std::string& p1, const std::string& p2) {
-		const int points1 = get_points(p1);
-		const int points2 = get_points(p2);
+		const int points1 = get_total_points(p1);
+		const int points2 = get_total_points(p2);
 		if (points1 == points2) {
 			const int size1 = player_stats[p1].size();
 			const int size2 = player_stats[p2].size();
@@ -150,6 +176,8 @@ bool convert_killrace(const nlohmann::json& json) {
 		int max_stat;
 		int stat_sum;
 
+		// I think it's fair that the table should always show the placement, the player/team and the total points.
+		// Until this format being hardcoded becomes an issue, I'm leaving this as-is.
 		html << indent(3) << "<tr>" << '\n';
 
 		stat_name = "standing";
@@ -172,193 +200,74 @@ bool convert_killrace(const nlohmann::json& json) {
 		html << players[i] << "</td>" << '\n';
 		html << '\n';
 
-		stat_name = "place";
-		max_stat = 0;
-		for (int j = 0; j < matches; j++) {
-			if (player_stats[player_name][max_stat].place > player_stats[player_name][j].place) {
-				max_stat = j;
-			}
-		}
-		for (int j = 0; j < 3; j++) {
-			stat_value = "";
-			html << indent(4) << "<td";
-			class_name = element_classes.at(stat_name).get <std::string>();
-			if ((class_name.starts_with("multistat ") || class_name == "multistat") && j != 0) {
-				int to_erase = std::string_view("multistat").size();
-				if (to_erase < class_name.size()) {
-					++to_erase;
+		const auto put_stats = [&](const std::string& stat) {
+			const bool less_is_more = stat != "points" && stat_worth.at(stat).is <henifig::array_t>();
+			max_stat = 0;
+			stat_sum = 0;
+			for (int j = 0; j < matches; j++) {
+				const int max_stat_value = player_stats[player_name][max_stat][stat];
+				const int curr_stat_value = player_stats[player_name][j][stat];
+				stat_sum += curr_stat_value;
+				if (less_is_more) {
+					if (max_stat_value > curr_stat_value) {
+						max_stat = j;
+					}
 				}
-				class_name.erase(0, to_erase);
-			}
-			if (j < matches) {
-				if (player_stats[player_name][j].place == player_stats[player_name][max_stat].place) {
-					append_class(class_name, "stat-highest");
+				else {
+					if (max_stat_value < curr_stat_value) {
+						max_stat = j;
+					}
 				}
-				stat_value = std::to_string(player_stats[player_name][j].place);
 			}
-			else {
-				append_class(class_name, "na");
-			}
-			if (!class_name.empty()) {
-				html << std::format(R"( class="{}")", class_name);
-			}
-			html << ">\n";
-			html << indent(5);
-			if (!stat_value.empty()) {
-				html << stat_value << '\n';
+			for (int j = 0; j < 3; j++) {
+				stat_value = "";
+				html << indent(4) << "<td";
+				class_name = element_classes.at(stat).get <std::string>();
+				if ((class_name.starts_with("multistat ") || class_name == "multistat") && j != 0) {
+					int to_erase = std::string_view("multistat").size();
+					if (to_erase < class_name.size()) {
+						++to_erase;
+					}
+					class_name.erase(0, to_erase);
+				}
+				if (j < matches) {
+					if (player_stats[player_name][j][stat] == player_stats[player_name][max_stat][stat]) {
+						append_class(class_name, "stat-highest");
+					}
+					stat_value = std::to_string(player_stats[player_name][j][stat]);
+				}
+				else {
+					append_class(class_name, "na");
+				}
+				if (!class_name.empty()) {
+					html << std::format(R"( class="{}")", class_name);
+				}
+				html << ">\n";
 				html << indent(5);
-				html << std::format(R"(<footer style="font-size: 8px">+{})",
-					static_cast <int>(stat_worth.at("place").get <henifig::value_array>()[
-						std::min <size_t>(player_stats[player_name][j].place, stat_worth.at("place").get <henifig::value_array>().size()) - 1])
-				) << "</footer>\n";
-			}
-			else {
-				html << '-';
-			}
-			html << indent(4);
-			html << "</td>" << '\n';
-		}
-		html << '\n';
-
-		stat_name = "kills";
-		max_stat = 0;
-		stat_sum = 0;
-		for (int j = 0; j < matches; j++) {
-			stat_sum += player_stats[player_name][j].kills;
-			if (player_stats[player_name][max_stat].kills < player_stats[player_name][j].kills) {
-				max_stat = j;
-			}
-		}
-		for (int j = 0; j < 3; j++) {
-			stat_value = "";
-			html << indent(4) << "<td";
-			class_name = element_classes.at(stat_name).get <std::string>();
-			if ((class_name.starts_with("multistat ") || class_name == "multistat") && j != 0) {
-				int to_erase = std::string_view("multistat").size();
-				if (to_erase < class_name.size()) {
-					++to_erase;
+				if (!stat_value.empty()) {
+					html << stat_value << '\n';
+					if (stat != "points") {
+						html << indent(5);
+						html << std::format(
+							R"(<footer style="font-size: 8px">+{})", get_points(player_stats[player_name][j][stat], stat_worth.at(stat))
+						) << "</footer>\n";
+					}
 				}
-				class_name.erase(0, to_erase);
-			}
-			if (j < matches) {
-				if (player_stats[player_name][j].kills == player_stats[player_name][max_stat].kills) {
-					append_class(class_name, "stat-highest");
+				else {
+					html << '-';
 				}
-				stat_value = std::to_string(player_stats[player_name][j].kills);
+				html << indent(4);
+				html << "</td>" << '\n';
 			}
-			else {
-				append_class(class_name, "na");
+			html << '\n';
+			if (!less_is_more) {
+				html << indent(4) << std::format(R"(<td class="multistat-total">{}</td>)", stat_sum) << '\n';
 			}
-			if (!class_name.empty()) {
-				html << std::format(R"( class="{}")", class_name);
-			}
-			html << ">\n";
-			html << indent(5);
-			if (!stat_value.empty()) {
-				html << stat_value << '\n';
-				html << indent(5);
-				html << std::format(R"(<footer style="font-size: 8px">+{})",
-					static_cast <int>(stat_worth.at("kills")) * player_stats[player_name][j].kills
-				) << "</footer>\n";
-			}
-			else {
-				html << '-';
-			}
-			html << indent(4);
-			html << "</td>" << '\n';
+		};
+		for (const std::string& stat : stat_list) {
+			put_stats(stat);
 		}
-		html << '\n';
-		html << indent(4) << std::format(R"(<td class="multistat-total">{}</td>)", stat_sum) << '\n';
-
-		stat_name = "assists";
-		max_stat = 0;
-		stat_sum = 0;
-		for (int j = 0; j < matches; j++) {
-			stat_sum += player_stats[player_name][j].assists;
-			if (player_stats[player_name][max_stat].assists < player_stats[player_name][j].assists) {
-				max_stat = j;
-			}
-		}
-		for (int j = 0; j < 3; j++) {
-			stat_value = "";
-			html << indent(4) << "<td";
-			class_name = element_classes.at(stat_name).get <std::string>();
-			if ((class_name.starts_with("multistat ") || class_name == "multistat") && j != 0) {
-				int to_erase = std::string_view("multistat").size();
-				if (to_erase < class_name.size()) {
-					++to_erase;
-				}
-				class_name.erase(0, to_erase);
-			}
-			if (j < matches) {
-				if (player_stats[player_name][j].assists == player_stats[player_name][max_stat].assists) {
-					append_class(class_name, "stat-highest");
-				}
-				stat_value = std::to_string(player_stats[player_name][j].assists);
-			}
-			else {
-				append_class(class_name, "na");
-			}
-			if (!class_name.empty()) {
-				html << std::format(R"( class="{}")", class_name);
-			}
-			html << ">\n";
-			html << indent(5);
-			if (!stat_value.empty()) {
-				html << stat_value << '\n';
-				html << indent(5);
-				html << std::format(R"(<footer style="font-size: 8px">+{})",
-					static_cast <int>(stat_worth.at("assists")) * player_stats[player_name][j].assists
-				) << "</footer>\n";
-			}
-			else {
-				html << '-';
-			}
-			html << indent(4);
-			html << "</td>" << '\n';
-		}
-		html << '\n';
-		html << indent(4) << std::format(R"(<td class="multistat-total">{}</td>)", stat_sum) << '\n';
-
-		stat_name = "points";
-		max_stat = 0;
-		stat_sum = 0;
-		for (int j = 0; j < matches; j++) {
-			stat_sum += player_stats[player_name][j].points;
-			if (player_stats[player_name][max_stat].points < player_stats[player_name][j].points) {
-				max_stat = j;
-			}
-		}
-		for (int j = 0; j < 3; j++) {
-			stat_value = "";
-			html << indent(4) << "<td";
-			class_name = element_classes.at(stat_name).get <std::string>();
-			if ((class_name.starts_with("multistat ") || class_name == "multistat") && j != 0) {
-				int to_erase = std::string_view("multistat").size();
-				if (to_erase < class_name.size()) {
-					++to_erase;
-				}
-				class_name.erase(0, to_erase);
-			}
-			if (j < matches) {
-				if (player_stats[player_name][j].points == player_stats[player_name][max_stat].points) {
-					append_class(class_name, "stat-highest");
-				}
-				stat_value = std::to_string(player_stats[player_name][j].points);
-			}
-			else {
-				stat_value = "-";
-				append_class(class_name, "na");
-			}
-			if (!class_name.empty()) {
-				html << std::format(R"( class="{}")", class_name);
-			}
-			html << ">";
-			html << stat_value << "</td>" << '\n';
-		}
-		html << indent(4) << std::format(R"(<td class="multistat-total">{}</td>)", stat_sum) << '\n';
-
-		html << indent(3) << "</tr>" << '\n';
+		put_stats("points");
 	}
 	html << indent(2) << "</tbody>" << '\n';
 	html << indent() << "</table>" << '\n';
