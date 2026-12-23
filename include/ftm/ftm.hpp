@@ -31,6 +31,9 @@ inline int funament_number;
 inline std::string FUNAMENT_DATE = "&lt;no date assigned&gt;", FUNAMENT_TIME = "&lt;no time assigned&gt;";
 
 inline std::vector <std::string> players; // the only players to put on the leaderboard
+inline std::unordered_map <std::string, int> fair_placements; // if someone has the same amount of points as someone else,
+                                          // a fair way to place them is to put them on the same place as the other player
+inline std::map <int, int> places;
 
 enum class scrim_types {
 	killrace,

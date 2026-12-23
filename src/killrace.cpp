@@ -154,19 +154,20 @@ bool convert_killrace(const nlohmann::json& json) {
 			const stat_translation_t stat_translation = translate_stat(x);
 			table_header += indent(4) + std::format(
 				R"(<th{}{}><img class="leaderboard-icon" src="../generic/leaderboard/assets/{}/{}_icon.png" alt="{}" title="{}">{}</th>)",
-				set_colspan(x), set_class(element_classes.at(x)), get_asset_type(x), x, stat_translation.alt, stat_translation.tooltip, stat_translation.text);
+				set_colspan(x), set_class(element_classes.at(x)), get_asset_type(x), x, stat_translation.alt, stat_translation.tooltip, stat_translation.text)
+			+ '\n';
 		}
 		html << std::format(R"(<body style="background-image: url('../generic/leaderboard/assets/{}/background.png');">)", get_seasonal_type()) << '\n';
 		html << indent() << std::format(R"(<table class="leaderboard {}" style="margin: 0 auto;">)", get_seasonal_type()) << '\n';
 		html << indent(2) << "<thead>" << '\n';
 		html << indent(3) << "<tr>" << '\n';
-		html << indent(4) << std::format(R"(<th colspan="{}">)", total_colspan);
-		html << indent(5) << std::format("FUNament №{}: Killrace\n", funament_number) << '\n';
-		html << indent(5) << std::format(R"(<footer style="font-size: 13px;">Started on {} @ {} UTC</footer>)", FUNAMENT_DATE, FUNAMENT_TIME);
-		html << indent(4) << "</th>";
+		html << indent(4) << std::format(R"(<th colspan="{}">)", total_colspan) << '\n';
+		html << indent(5) << std::format("FUNament №{}: Killrace", funament_number) << '\n';
+		html << indent(5) << std::format(R"(<footer style="font-size: 13px;">Started on {} @ {} UTC</footer>)", FUNAMENT_DATE, FUNAMENT_TIME) << '\n';
+		html << indent(4) << "</th>" << '\n';
 		html << indent(3) << "</tr>" << '\n';
 		html << indent(3) << "<tr>" << '\n';
-		html << table_header << '\n';
+		html << table_header;
 		html << indent(3) << "</tr>" << '\n';
 		html << indent(2) << "</thead>" << '\n';
 	}
@@ -217,6 +218,29 @@ bool convert_killrace(const nlohmann::json& json) {
 
 	for (int i = 0; i < players.size(); i++) {
 		const std::string& player_name = players[i];
+		if (i != 0 && get_total_points(player_name) == get_total_points(players[i - 1])) {
+			fair_placements[player_name] = fair_placements[players[i - 1]];
+		}
+		else {
+			fair_placements[player_name] = i + 1;
+		}
+		if (i == 0 || places.rbegin()->first != fair_placements[player_name]) {
+			places[fair_placements[player_name]] = 1;
+		}
+		else {
+			++places.rbegin()->second;
+		}
+	}
+
+	// const auto set_rowspan = [](const int fair_placement) -> std::string {
+	// 	if (places[fair_placement] > 1) {
+	// 		return std::format(R"( rowspan="{}")", places[fair_placement]);
+	// 	}
+	// 	return "";
+	// };
+
+	for (int i = 0; i < players.size(); i++) {
+		const std::string& player_name = players[i];
 		const int matches = player_stats[player_name].size();
 
 		std::string stat_name;
@@ -231,9 +255,17 @@ bool convert_killrace(const nlohmann::json& json) {
 
 		stat_name = "standing";
 		html << indent(4) << "<td";
-		html << set_class(element_classes.at(stat_name).get <std::string>());
-		html << ">";
-		html << i + 1 << "</td>" << '\n';
+		append_class(class_name, element_classes.at(stat_name));
+		const int fair_placement = fair_placements[players[i]];
+		const int place_count = places[fair_placements[players[i]]];
+		if (i + 1 != fair_placement && i + 1 < fair_placement + place_count) {
+			append_class(class_name, "fair-placement");
+		}
+		html << set_class(class_name) << '>';
+		if (i + 1 == fair_placement) {
+			html << fair_placements[player_name];
+		}
+		html << "</td>" << '\n';
 		html << '\n';
 
 		stat_name = "player";
