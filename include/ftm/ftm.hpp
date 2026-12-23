@@ -19,9 +19,16 @@
 
 #include "nlohmann/json.hpp"
 
+inline bool GENERATE_PLAYERS, JOLLY;
+inline std::string_view INPUT_FILE = "../receptacle/matches.csv",
+PLAYER_FILE = "../receptacle/players.txt",
+OUTPUT_FILE = "standings.html",
+SCRIM_TYPE = "killrace",
+SPEC_FILE = "../resources/specs/killrace.hfg";
+inline int MAX_MATCHES = 3;
+
 inline int funament_number;
 inline std::string FUNAMENT_DATE = "&lt;no date assigned&gt;", FUNAMENT_TIME = "&lt;no time assigned&gt;";
-inline int MAX_MATCHES = 3;
 
 inline std::vector <std::string> players; // the only players to put on the leaderboard
 

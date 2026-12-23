@@ -18,7 +18,6 @@
 #include "ftm/ftm.hpp"
 
 #include "ftm/killrace.hpp"
-#include "ftm/launch_options.hpp"
 
 #include <iostream>
 
@@ -40,7 +39,7 @@ bool confirm() {
 	return false;
 }
 
-bool convert(const nlohmann::json& json, const scrim_types scrim_type)  {
+bool convert(const nlohmann::json& json, const scrim_types scrim_type) {
 	switch (scrim_type) {
 	case scrim_types::killrace:
 		return convert_killrace(json);

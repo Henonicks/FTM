@@ -17,6 +17,7 @@
 
 #include "ftm/launch_options.hpp"
 
+#include "ftm/ftm.hpp"
 #include "ftm/exception.hpp"
 
 int argc;
@@ -87,5 +88,8 @@ extern const std::unordered_map <std::string_view, std::function <void()>> launc
 	}},
 	{"--spec", [] {
 		SPEC_FILE = read_next(true);
+	}},
+	{"--max-matches", [] {
+		MAX_MATCHES = std::stoi(read_next(true).data());
 	}},
 };

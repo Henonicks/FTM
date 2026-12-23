@@ -1,0 +1,40 @@
+/HEADER STAT LIST[
+  "standing", "player", "place", "kills", "assists", "points"
+]\
+
+/STAT ASSET TYPES{
+  $"standing" | "generic",
+  $"player" | "<seasonal>",
+  $"place" | "<seasonal>",
+  $"kills" | "<seasonal>",
+  $"assists" | "<seasonal>",
+  $"points" | "generic"
+}\
+
+/STAT TRANSLATIONS{
+  $"standing" | ["Standing", "Player standing", ""],
+  $"player" | ["", "In-game username", "Player name"],
+  $"place" | ["", "Per-match placements", "Placements"],
+  $"kills" | ["", "Eliminations", "Kills"],
+  $"assists" | ["", "Assists", "Assists"],
+  $"points" | ["", "Points", "Points"]
+}\
+
+/STAT LIST[
+  "place", "kills", "assists"
+]\
+
+/ELEMENT CLASSES{
+  $"standing" | "standing",
+  $"player" | "player",
+  $"place" | "multistat",
+  $"kills" | "multistat",
+  $"assists" | "multistat",
+  $"points" | "multistat"
+}\
+
+/STAT WORTH{
+  $"place" | [5, 4, 3, 0],
+  $"kills" | 2,
+  $"assists" | 1
+}\
