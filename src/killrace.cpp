@@ -37,11 +37,19 @@ struct player_stats_t {
 
 std::map <std::string, std::vector <player_stats_t>> player_stats;
 
+struct stat_translation_t {
+	std::string_view alt, tooltip, text;
+};
+
 constexpr void append_class(std::string& s, const std::string_view class_name) {
 	if (!s.empty()) {
 		s += ' ';
 	}
 	s += class_name;
+}
+
+constexpr std::string set_class(const std::string_view class_name) {
+	return !class_name.empty() ? std::format(R"( class="{}")", class_name) : "";
 }
 
 int get_total_points(const std::string& player) {
@@ -71,6 +79,18 @@ int get_points(const int stat_value, const henifig::value_t& stat_worth) {
 	}
 }
 
+henifig::map_t stat_asset_types;
+constexpr std::string_view get_asset_type(const std::string& s) {
+	const std::string& type = stat_asset_types.get().at(s);
+	if (type.front() == '<' && type.back() == '>') {
+		if (type == "<seasonal>") {
+			return get_seasonal_type();
+		}
+		return "";
+	}
+	return type;
+}
+
 bool convert_killrace(const nlohmann::json& json) {
 	henifig::config_t spec;
 	try {
@@ -80,12 +100,35 @@ bool convert_killrace(const nlohmann::json& json) {
 		std::cerr << "Failed to open the spec! what(): " << e.what() << '\n';
 		return false;
 	}
+	const auto& header_stat_list = spec["HEADER STAT LIST"].get <henifig::value_array>();
+	stat_asset_types = spec["STAT ASSET TYPES"];
 	const auto& stat_list = spec["STAT LIST"].get <henifig::value_array>();
-	// not yet needed due to the hardcoded nature. sorry btw
-	// const auto& stat_translations = spec["STAT TRANSLATIONS"].get <henifig::value_map>();
-	// const auto& used_stats = spec["USED STATS"].get <henifig::value_array>();
+	const auto& stat_translations = spec["STAT TRANSLATIONS"].get <henifig::value_map>();
+	const auto translate_stat = [&stat_translations](const std::string& stat_name) {
+		return stat_translation_t{
+			.alt = stat_translations.at(stat_name)[static_cast <size_t>(0)], // look into std::enable_if for this in Henifig
+			.tooltip = stat_translations.at(stat_name)[static_cast <size_t>(1)],
+			.text = stat_translations.at(stat_name)[static_cast <size_t>(2)],
+		};
+	};
 	const auto& element_classes = spec["ELEMENT CLASSES"].get <henifig::value_map>();
 	const auto& stat_worth = spec["STAT WORTH"].get <henifig::value_map>();
+	const auto less_is_more = [&stat_worth](const std::string& stat) {
+		return stat != "points" && stat_worth.at(stat).is <henifig::array_t>();
+	};
+	const auto get_colspan = [&element_classes, less_is_more](const std::string& stat) {
+		if (std::ranges::contains(tokenise_classes(element_classes.at(stat)), "multistat")) {
+			return MAX_MATCHES + !less_is_more(stat);
+		}
+		return 1;
+	};
+	const auto apply_colspan = [get_colspan](const std::string& stat) -> std::string {
+		const int colspan = get_colspan(stat);
+		if (colspan > 1) {
+			return std::format(R"( colspan="{}")", colspan);
+		}
+		return "";
+	};
 	std::ofstream html;
 	html.open(OUTPUT_FILE.data(), std::ios::binary);
 	if (!html.is_open()) {
@@ -102,7 +145,6 @@ bool convert_killrace(const nlohmann::json& json) {
 	html << indent() << R"(<link rel="stylesheet" type="text/css" href="../generic/leaderboard/style.css">)" << '\n';
 	html << indent() << R"(<meta name="color-scheme" content="dark">)" << '\n'; // The background and content are dark enough to where I think any dark theme extensions are unnecessary
 
-	// TODO: the table header should not be hardcoded either
 	html << std::format(R"(<body style="background-image: url('../generic/leaderboard/assets/{}/background.png');">)", get_seasonal_type()) << '\n';
 	html << indent() << std::format(R"(<table class="leaderboard {}" style="margin: 0 auto;">)", get_seasonal_type()) << '\n';
 	html << indent(2) << "<thead>" << '\n';
@@ -113,12 +155,13 @@ bool convert_killrace(const nlohmann::json& json) {
 	html << indent(4) << "</th>";
 	html << indent(3) << "</tr>" << '\n';
 	html << indent(3) << "<tr>" << '\n';
-	html << indent(4) << R"(<th><img class="leaderboard-icon" src="../generic/leaderboard/assets/generic/standing_icon.png" alt="Standing" title="Player standing"></th>)" << '\n';
-	html << indent(4) << std::format(R"(<th><img class="leaderboard-icon" src="../generic/leaderboard/assets/{}/player_name_icon.png" alt="" title="In-game username">Player name</th>)", get_seasonal_type()) << '\n';
-	html << indent(4) << std::format(R"(<th colspan="3" class="multistat"><img class="leaderboard-icon" src="../generic/leaderboard/assets/{}/placements_icon.png" alt="" title="Per-match placements">Placements</th>)", get_seasonal_type()) << '\n';
-	html << indent(4) << std::format(R"(<th colspan="4" class="multistat"><img class="leaderboard-icon" src="../generic/leaderboard/assets/{}/kills_icon.png" alt="" title="Eliminations">Kills</th>)", get_seasonal_type()) << '\n';
-	html << indent(4) << std::format(R"(<th colspan="4" class="multistat"><img class="leaderboard-icon" src="../generic/leaderboard/assets/{}/assists_icon.png" alt="" title="Assists">Assists</th>)", get_seasonal_type()) << '\n';
-	html << indent(4) << R"(<th colspan="4" class="multistat"><img class="leaderboard-icon" src="../generic/leaderboard/assets/generic/points_icon.png" alt="" title="Points">Points</th>)" << '\n';
+	for (const std::string& x : header_stat_list) {
+		const stat_translation_t stat_translation = translate_stat(x);
+		html << indent(4) << std::format(
+			R"(<th{}><img class="leaderboard-icon" src="../generic/leaderboard/assets/{}/{}_icon.png" alt="{}" title="{}">{}</th>)",
+			apply_colspan(x), get_asset_type(x), x, stat_translation.alt, stat_translation.tooltip, stat_translation.text)
+		<< '\n';
+	}
 	html << indent(3) << "</tr>" << '\n';
 	html << indent(2) << "</thead>" << '\n';
 	html << indent(2) << "<tbody>" << '\n';
@@ -182,33 +225,26 @@ bool convert_killrace(const nlohmann::json& json) {
 
 		stat_name = "standing";
 		html << indent(4) << "<td";
-		class_name = element_classes.at(stat_name).get <std::string>();
-		if (!class_name.empty()) {
-			html << std::format(R"( class="{}")", class_name);
-		}
+		html << set_class(element_classes.at(stat_name).get <std::string>());
 		html << ">";
 		html << i + 1 << "</td>" << '\n';
 		html << '\n';
 
 		stat_name = "player";
 		html << indent(4) << "<td";
-		class_name = element_classes.at(stat_name).get <std::string>();
-		if (!class_name.empty()) {
-			html << std::format(R"( class="{}")", class_name);
-		}
+		html << set_class(element_classes.at(stat_name).get <std::string>());
 		html << ">";
 		html << players[i] << "</td>" << '\n';
 		html << '\n';
 
 		const auto put_stats = [&](const std::string& stat) {
-			const bool less_is_more = stat != "points" && stat_worth.at(stat).is <henifig::array_t>();
 			max_stat = 0;
 			stat_sum = 0;
 			for (int j = 0; j < matches; j++) {
 				const int max_stat_value = player_stats[player_name][max_stat][stat];
 				const int curr_stat_value = player_stats[player_name][j][stat];
 				stat_sum += curr_stat_value;
-				if (less_is_more) {
+				if (less_is_more(stat)) {
 					if (max_stat_value > curr_stat_value) {
 						max_stat = j;
 					}
@@ -220,15 +256,12 @@ bool convert_killrace(const nlohmann::json& json) {
 				}
 			}
 			for (int j = 0; j < 3; j++) {
-				stat_value = "";
+				stat_value.clear();
+				class_name.clear();
 				html << indent(4) << "<td";
-				class_name = element_classes.at(stat).get <std::string>();
-				if ((class_name.starts_with("multistat ") || class_name == "multistat") && j != 0) {
-					int to_erase = std::string_view("multistat").size();
-					if (to_erase < class_name.size()) {
-						++to_erase;
-					}
-					class_name.erase(0, to_erase);
+				const std::vector <std::string> classes = tokenise_classes(element_classes.at(stat).get <std::string>());
+				if (std::ranges::contains(classes, "multistat") && j == 0) {
+					append_class(class_name, "multistat");
 				}
 				if (j < matches) {
 					if (player_stats[player_name][j][stat] == player_stats[player_name][max_stat][stat]) {
@@ -239,9 +272,7 @@ bool convert_killrace(const nlohmann::json& json) {
 				else {
 					append_class(class_name, "na");
 				}
-				if (!class_name.empty()) {
-					html << std::format(R"( class="{}")", class_name);
-				}
+				html << set_class(class_name);
 				html << ">\n";
 				html << indent(5);
 				if (!stat_value.empty()) {
@@ -260,7 +291,7 @@ bool convert_killrace(const nlohmann::json& json) {
 				html << "</td>" << '\n';
 			}
 			html << '\n';
-			if (!less_is_more) {
+			if (!less_is_more(stat)) {
 				html << indent(4) << std::format(R"(<td class="multistat-total">{}</td>)", stat_sum) << '\n';
 			}
 		};

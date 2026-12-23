@@ -1,3 +1,16 @@
+/HEADER STAT LIST[
+  "standing", "player", "place", "kills", "assists", "points"
+]\
+
+/STAT ASSET TYPES{
+  $"standing" | "generic",
+  $"player" | "<seasonal>",
+  $"place" | "<seasonal>",
+  $"kills" | "<seasonal>",
+  $"assists" | "<seasonal>",
+  $"points" | "generic"
+}\
+
 /STAT TRANSLATIONS{
   $"standing" | ["Standing", "Player standing", ""],
   $"player" | ["", "In-game username", "Player name"],
