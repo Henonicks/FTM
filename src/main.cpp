@@ -76,10 +76,13 @@ int main(const int argc, const char* argv[]) {
 	if (!confirm()) {
 		return 0;
 	}
-	std::cout << "Enter the FUNament №: " << std::flush;
-	std::cin >> funament_number;
 
-	{
+	if (!FUNAMENT_NUMBER_SET) {
+		std::cout << "Enter the FUNament №: " << std::flush;
+		std::cin >> FUNAMENT_NUMBER;
+	}
+
+	if (!FUNAMENT_DATE_TIME_SET) {
 		std::cout << "Enter the FUNament date: " << std::flush;
 		std::string date;
 		std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -93,6 +96,7 @@ int main(const int argc, const char* argv[]) {
 		if (!time.empty()) {
 			FUNAMENT_TIME = time;
 		}
+		FUNAMENT_DATE_TIME = std::format("{} @ {}", FUNAMENT_DATE, FUNAMENT_TIME);
 	}
 
 	auto res = csv2json::convert(INPUT_FILE);

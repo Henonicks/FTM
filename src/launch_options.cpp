@@ -42,6 +42,8 @@ void exec(const std::string_view cmd) {
 	launch_option_functions.at(cmd.data())();
 }
 
+auto alias = exec;
+
 [[nodiscard]] std::string_view read_next(const bool fatal = false) {
 	if (adv_opt() < argc) {
 		return argv[curr_opt()];
@@ -53,6 +55,16 @@ void exec(const std::string_view cmd) {
 }
 
 extern const std::unordered_map <std::string_view, std::function <void()>> launch_option_functions = {
+	{"-y", [] {
+		AUTOCONFIRM = true;
+	}},
+	{"-n", [] {
+		alias("--funament-number");
+	}},
+	{"--funament-number", [] {
+		FUNAMENT_NUMBER_SET = true;
+		FUNAMENT_NUMBER = std::stoi(read_next(true).data());
+	}},
 	{"--generate-players", [] {
 		GENERATE_PLAYERS = true;
 	}},
@@ -60,36 +72,40 @@ extern const std::unordered_map <std::string_view, std::function <void()>> launc
 		JOLLY = true;
 	}},
 	{"-i", [] {
-		launch_option_functions.at("--input")();
+		alias("--input");
 	}},
 	{"--input", [] {
 		INPUT_FILE = read_next(true);
 	}},
 	{"-p", [] {
-		launch_option_functions.at("--player")();
+		alias("--player");
 	}},
 	{"--player-file", [] {
 		PLAYER_FILE = read_next(true);
 	}},
 	{"-o", [] {
-		launch_option_functions.at("--output")();
+		alias("--output");
 	}},
 	{"--output", [] {
 		OUTPUT_FILE = read_next(true);
 	}},
 	{"-t", [] {
-		launch_option_functions.at("--scrim-type")();
+		alias("--scrim-type");
 	}},
 	{"--scrim-type", [] {
 		SCRIM_TYPE = read_next(true);
 	}},
 	{"-s", [] {
-		launch_option_functions.at("--spec")();
+		alias("--spec");
 	}},
 	{"--spec", [] {
 		SPEC_FILE = read_next(true);
 	}},
 	{"--max-matches", [] {
 		MAX_MATCHES = std::stoi(read_next(true).data());
+	}},
+	{"--date-time", [] {
+		FUNAMENT_DATE_TIME_SET = true;
+		FUNAMENT_DATE_TIME = read_next();
 	}},
 };

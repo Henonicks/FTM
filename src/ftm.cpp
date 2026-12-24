@@ -22,6 +22,10 @@
 #include <iostream>
 
 bool confirm() {
+	if (AUTOCONFIRM) {
+		std::cout << "Autoconfirmed.\n";
+		return true;
+	}
 	char c;
 	while (std::cin >> c) {
 		if (tolower(c) != 'y' && tolower(c) != 'n') {

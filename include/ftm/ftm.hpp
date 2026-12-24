@@ -27,8 +27,12 @@ SCRIM_TYPE = "killrace",
 SPEC_FILE = "../resources/specs/killrace.hfg";
 inline int MAX_MATCHES = 3;
 
-inline int funament_number;
+inline int FUNAMENT_NUMBER;
+inline bool FUNAMENT_NUMBER_SET;
 inline std::string FUNAMENT_DATE = "&lt;no date assigned&gt;", FUNAMENT_TIME = "&lt;no time assigned&gt;";
+inline bool FUNAMENT_DATE_TIME_SET;
+inline std::string FUNAMENT_DATE_TIME;
+inline bool AUTOCONFIRM;
 
 inline std::vector <std::string> players; // the only players to put on the leaderboard
 inline std::unordered_map <std::string, int> fair_placements; // if someone has the same amount of points as someone else,

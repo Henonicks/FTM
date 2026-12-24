@@ -142,7 +142,7 @@ bool convert_killrace(const nlohmann::json& json) {
 		html << "<head>" << '\n';
 		html << indent() << R"(<meta charset="UTF-8">)" << '\n';
 		html << indent() << R"(<meta name="viewport" content="width=device-width" initial-scale="1.0">)" << '\n';
-		html << indent() << std::format("<title>FUNament №{} leaderboard</title>", funament_number) << '\n';
+		html << indent() << std::format("<title>FUNament №{} leaderboard</title>", FUNAMENT_NUMBER) << '\n';
 		html << indent() << R"(<link rel="icon" href="../generic/leaderboard/assets/generic/tab_icon.png">)" << '\n';
 		html << indent() << R"(<link rel="stylesheet" type="text/css" href="../generic/leaderboard/style.css">)" << '\n';
 		html << indent() << R"(<meta name="color-scheme" content="dark">)" << '\n'; // The background and content are dark enough to where I think any dark theme extensions are unnecessary
@@ -162,8 +162,8 @@ bool convert_killrace(const nlohmann::json& json) {
 		html << indent(2) << "<thead>" << '\n';
 		html << indent(3) << "<tr>" << '\n';
 		html << indent(4) << std::format(R"(<th colspan="{}">)", total_colspan) << '\n';
-		html << indent(5) << std::format("FUNament №{}: Killrace", funament_number) << '\n';
-		html << indent(5) << std::format(R"(<footer style="font-size: 13px;">Started on {} @ {} UTC</footer>)", FUNAMENT_DATE, FUNAMENT_TIME) << '\n';
+		html << indent(5) << std::format("FUNament №{}: Killrace", FUNAMENT_NUMBER) << '\n';
+		html << indent(5) << std::format(R"(<footer style="font-size: 13px;">Started on {} UTC</footer>)", FUNAMENT_DATE_TIME) << '\n';
 		html << indent(4) << "</th>" << '\n';
 		html << indent(3) << "</tr>" << '\n';
 		html << indent(3) << "<tr>" << '\n';
