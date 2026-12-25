@@ -78,7 +78,7 @@ extern const std::unordered_map <std::string_view, std::function <void()>> launc
 		INPUT_FILE = read_next(true);
 	}},
 	{"-p", [] {
-		alias("--player");
+		alias("--player-file");
 	}},
 	{"--player-file", [] {
 		PLAYER_FILE = read_next(true);
