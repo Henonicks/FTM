@@ -94,7 +94,7 @@ constexpr std::string_view get_asset_type(const std::string& s) {
 bool convert_killrace(const nlohmann::json& json) {
 	henifig::config_t spec;
 	try {
-		spec.open("../resources/specs/killrace_solo.hfg"); // not sure how to select the team complexion atm
+		spec.open(SPEC_FILE); // not sure how to select the team complexion atm
 	}
 	catch (const henifig::parse_exception& e) {
 		std::cerr << "Failed to open the spec! what(): " << e.what() << '\n';

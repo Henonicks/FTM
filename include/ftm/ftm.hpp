@@ -24,7 +24,7 @@ inline std::string_view INPUT_FILE = "../receptacle/matches.csv",
 PLAYER_FILE = "../receptacle/players.txt",
 OUTPUT_FILE = "standings.html",
 SCRIM_TYPE = "killrace",
-SPEC_FILE = "../resources/specs/killrace.hfg";
+SPEC_FILE = "../resources/specs/killrace_solo.hfg";
 inline int MAX_MATCHES = 3;
 
 inline int FUNAMENT_NUMBER;
