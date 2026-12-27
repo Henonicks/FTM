@@ -22,8 +22,9 @@
 #include <iostream>
 
 bool confirm() {
+	std::cout << "Confirm (y/n): " << std::flush;
 	if (AUTOCONFIRM) {
-		std::cout << "Autoconfirmed.\n";
+		std::cout << "Autoconfirmed." << std::endl;
 		return true;
 	}
 	char c;

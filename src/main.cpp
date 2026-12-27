@@ -42,7 +42,7 @@ int main(const int argc, const char* argv[]) {
 	}
 
 	if (GENERATE_PLAYERS) {
-		std::cout << std::format("Generating {} based on which players showed up.\nConfirm (y/n): ", PLAYER_FILE) << std::flush;
+		std::cout << std::format("Generating {} based on which players showed up.", PLAYER_FILE) << std::endl;
 		if (!confirm()) {
 			return 0;
 		}
@@ -72,7 +72,7 @@ int main(const int argc, const char* argv[]) {
 		return 0;
 	}
 
-	std::cout << std::format("Converting {} into {}.\nConfirm (y/n): ", INPUT_FILE, OUTPUT_FILE) << std::flush;
+	std::cout << std::format("Converting {} into {}.", INPUT_FILE, OUTPUT_FILE) << std::endl;
 	if (!confirm()) {
 		return 0;
 	}
