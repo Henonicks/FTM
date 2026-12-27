@@ -85,7 +85,7 @@ int main(const int argc, const char* argv[]) {
 	if (!FUNAMENT_DATE_TIME_SET) {
 		std::cout << "Enter the FUNament date: " << std::flush;
 		std::string date;
-		std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+		std::cin.ignore(std::numeric_limits <std::streamsize>::max(), '\n');
 		std::getline(std::cin, date);
 		if (!date.empty()) {
 			FUNAMENT_DATE = date;
@@ -106,29 +106,33 @@ int main(const int argc, const char* argv[]) {
 	}
 	nlohmann::json json = std::move(res.value());
 
-	std::ifstream players_file;
-	players_file.open(PLAYER_FILE.data());
+	{
+		std::ifstream players_file;
+		players_file.open(PLAYER_FILE.data());
 
-	if (!players_file.is_open()) {
-		std::cerr << "Couldn't open the player list!\n";
-		return 1;
-	}
-	std::unordered_set <std::string> unique_players;
-	std::string curr_player;
-	while (players_file >> std::ws && std::getline(players_file, curr_player)) {
-		std::erase(curr_player, '\r');
-		std::erase(curr_player, '\n');
+		if (!players_file.is_open()) {
+			std::cerr << "Couldn't open the player list!\n";
+			return 1;
+		}
+		std::unordered_set <std::string> unique_players;
+		std::unordered_map <std::string, std::string> json_players;
 		for (const nlohmann::json& x : json["data"]) {
-			const std::string json_name = trim_off_quotes(x["player"].get <std::string>());
+			const std::string curr_player = trim_off_quotes(x["player"].get <std::string>());
 			const std::string lower_curr_player = to_lower(curr_player);
-			if (to_lower(json_name) == lower_curr_player) {
-				if (!unique_players.contains(lower_curr_player)) {
-					players.push_back(json_name);
-					unique_players.insert(lower_curr_player);
-				}
+			json_players[lower_curr_player] = curr_player;
+		}
+		std::string curr_player;
+		while (players_file >> std::ws && std::getline(players_file, curr_player)) {
+			std::erase(curr_player, '\r');
+			std::erase(curr_player, '\n');
+			const std::string lower_curr_player = to_lower(curr_player);
+			if (!unique_players.contains(lower_curr_player) && json_players.contains(lower_curr_player)) {
+				players.push_back(json_players[lower_curr_player]);
+				unique_players.insert(lower_curr_player);
 			}
 		}
 	}
+
 	// assume we mean killrace cuz the deadline is too tight for me (I barely missed it btw)
 	constexpr auto scrim_type{scrim_types::killrace};
 	const bool failure = !convert(json["data"], scrim_type);
