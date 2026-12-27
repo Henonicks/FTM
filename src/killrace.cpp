@@ -318,7 +318,7 @@ bool convert_killrace(const nlohmann::json& json) {
 					if (stat != "points") {
 						html << indent(5);
 						html << std::format(
-							R"(<footer style="font-size: 8px">+{})", get_points(player_stats[player_name][j][stat], stat_worth.at(stat))
+							R"(<footer class="point-gain">+{})", get_points(player_stats[player_name][j][stat], stat_worth.at(stat))
 						) << "</footer>\n";
 					}
 				}
