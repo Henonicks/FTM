@@ -15,10 +15,9 @@
 ***************************************************************************/
 
 
-#include "ftm/killrace.hpp"
+#include "ftm/lib/killrace.hpp"
 
-#include "ftm/ftm.hpp"
-#include "ftm/launch_options.hpp"
+#include "ftm/lib/ftm.hpp"
 
 #include "henifig/henifig.hpp"
 
@@ -52,9 +51,9 @@ constexpr std::string set_class(const std::string_view class_name) {
 	return !class_name.empty() ? std::format(R"( class="{}")", class_name) : "";
 }
 
-constexpr int get_total_points(const std::string& player) {
+constexpr int get_total_points(const std::string& player, const ftm::options_t& options) {
 	int res{};
-	for (int i = 0; i < std::min <int>(MAX_MATCHES, player_stats[player].size()); i++) {
+	for (int i = 0; i < std::min <int>(options.max_matches, player_stats[player].size()); i++) {
 		res += player_stats[player][i].points();
 	}
 	return res;
@@ -80,21 +79,21 @@ constexpr int get_points(const int stat_value, const henifig::value_t& stat_wort
 }
 
 henifig::map_t stat_asset_types;
-constexpr std::string_view get_asset_type(const std::string& s) {
+constexpr std::string_view get_asset_type(const std::string& s, const ftm::options_t& options) {
 	const std::string& type = stat_asset_types.get().at(s);
 	if (type.front() == '<' && type.back() == '>') {
 		if (type == "<seasonal>") {
-			return get_seasonal_type();
+			return options.get_seasonal_type();
 		}
 		return "";
 	}
 	return type;
 }
 
-bool convert_killrace(const nlohmann::json& json) {
+bool ftm::convert_killrace(const nlohmann::json& json, const options_t& options) {
 	henifig::config_t spec;
 	try {
-		spec.open(SPEC_FILE); // not sure how to select the team complexion atm
+		spec.open(options.spec_file); // not sure how to select the team complexion atm
 	}
 	catch (const henifig::parse_exception& e) {
 		std::cerr << "Failed to open the spec! what(): " << e.what() << '\n';
@@ -116,9 +115,9 @@ bool convert_killrace(const nlohmann::json& json) {
 	const auto less_is_more = [&stat_worth](const std::string& stat) {
 		return stat != "points" && stat_worth.at(stat).is <henifig::array_t>();
 	};
-	const auto get_colspan = [&element_classes, less_is_more](const std::string& stat) {
+	const auto get_colspan = [&element_classes, less_is_more, &options](const std::string& stat) {
 		if (std::ranges::contains(tokenise_classes(element_classes.at(stat)), "multistat")) {
-			return MAX_MATCHES + !less_is_more(stat);
+			return options.max_matches + !less_is_more(stat);
 		}
 		return 1;
 	};
@@ -129,8 +128,14 @@ bool convert_killrace(const nlohmann::json& json) {
 		}
 		return "";
 	};
+	{
+		const auto output_parent_path = std::filesystem::path(options.output_file).parent_path();
+		if (!output_parent_path.empty()) {
+			std::filesystem::create_directories(output_parent_path);
+		}
+	}
 	std::ofstream html;
-	html.open(OUTPUT_FILE.data(), std::ios::binary);
+	html.open(options.output_file.data(), std::ios::binary);
 	if (!html.is_open()) {
 		std::cerr << "Failed to open the file for writing!";
 		return false;
@@ -142,7 +147,7 @@ bool convert_killrace(const nlohmann::json& json) {
 		html << "<head>" << '\n';
 		html << indent() << R"(<meta charset="UTF-8">)" << '\n';
 		html << indent() << R"(<meta name="viewport" content="width=device-width" initial-scale="1.0">)" << '\n';
-		html << indent() << std::format("<title>FUNament №{} leaderboard</title>", FUNAMENT_NUMBER) << '\n';
+		html << indent() << std::format("<title>FUNament №{} leaderboard</title>", options.funament_number) << '\n';
 		html << indent() << R"(<link rel="icon" href="../generic/leaderboard/assets/generic/tab_icon.png">)" << '\n';
 		html << indent() << R"(<link rel="stylesheet" type="text/css" href="../generic/leaderboard/style.css">)" << '\n';
 		html << indent() << R"(<meta name="color-scheme" content="dark">)" << '\n'; // The background and content are dark enough to where I think any dark theme extensions are unnecessary
@@ -154,16 +159,16 @@ bool convert_killrace(const nlohmann::json& json) {
 			const stat_translation_t stat_translation = translate_stat(x);
 			table_header += indent(4) + std::format(
 				R"(<th{}{}><img class="leaderboard-icon" src="../generic/leaderboard/assets/{}/{}_icon.png" alt="{}" title="{}">{}</th>)",
-				set_colspan(x), set_class(element_classes.at(x)), get_asset_type(x), x, stat_translation.alt, stat_translation.tooltip, stat_translation.text)
+				set_colspan(x), set_class(element_classes.at(x)), get_asset_type(x, options), x, stat_translation.alt, stat_translation.tooltip, stat_translation.text)
 			+ '\n';
 		}
-		html << std::format(R"(<body style="background-image: url('../generic/leaderboard/assets/{}/background.png');">)", get_seasonal_type()) << '\n';
-		html << indent() << std::format(R"(<table class="leaderboard {}" style="margin: 0 auto;">)", get_seasonal_type()) << '\n';
+		html << std::format(R"(<body style="background-image: url('../generic/leaderboard/assets/{}/background.png');">)", options.get_seasonal_type()) << '\n';
+		html << indent() << std::format(R"(<table class="leaderboard {}" style="margin: 0 auto;">)", options.get_seasonal_type()) << '\n';
 		html << indent(2) << "<thead>" << '\n';
 		html << indent(3) << "<tr>" << '\n';
 		html << indent(4) << std::format(R"(<th colspan="{}">)", total_colspan) << '\n';
-		html << indent(5) << std::format("FUNament №{}: Killrace", FUNAMENT_NUMBER) << '\n';
-		html << indent(5) << std::format(R"(<footer style="font-size: 13px;">Started on {} UTC</footer>)", FUNAMENT_DATE_TIME) << '\n';
+		html << indent(5) << std::format("FUNament №{}: Killrace", options.funament_number) << '\n';
+		html << indent(5) << std::format(R"(<footer style="font-size: 13px;">Started on {} UTC</footer>)", options.funament_date_time) << '\n';
 		html << indent(4) << "</th>" << '\n';
 		html << indent(3) << "</tr>" << '\n';
 		html << indent(3) << "<tr>" << '\n';
@@ -194,9 +199,9 @@ bool convert_killrace(const nlohmann::json& json) {
 			return s1.points() > s2.points();
 		});
 	}
-	std::ranges::sort(players, [](const std::string& p1, const std::string& p2) {
-		const int points1 = get_total_points(p1);
-		const int points2 = get_total_points(p2);
+	std::ranges::sort(players, [&options](const std::string& p1, const std::string& p2) {
+		const int points1 = get_total_points(p1, options);
+		const int points2 = get_total_points(p2, options);
 		if (points1 == points2) {
 			const int size1 = player_stats[p1].size();
 			const int size2 = player_stats[p2].size();
@@ -208,7 +213,7 @@ bool convert_killrace(const nlohmann::json& json) {
 		return points1 > points2;
 	});
 	for (auto& x : player_stats | std::views::values) {
-		x.resize(std::min <size_t>(x.size(), MAX_MATCHES));
+		x.resize(std::min <size_t>(x.size(), options.max_matches));
 	}
 	for (auto& x : player_stats | std::views::values) {
 		std::ranges::sort(x, [](const player_stats_t& s1, const player_stats_t& s2) {
@@ -218,7 +223,7 @@ bool convert_killrace(const nlohmann::json& json) {
 
 	for (int i = 0; i < players.size(); i++) {
 		const std::string& player_name = players[i];
-		if (i != 0 && get_total_points(player_name) == get_total_points(players[i - 1])) {
+		if (i != 0 && get_total_points(player_name, options) == get_total_points(players[i - 1], options)) {
 			fair_placements[player_name] = fair_placements[players[i - 1]];
 		}
 		else {
@@ -293,7 +298,7 @@ bool convert_killrace(const nlohmann::json& json) {
 					}
 				}
 			}
-			for (int j = 0; j < MAX_MATCHES; j++) {
+			for (int j = 0; j < options.max_matches; j++) {
 				stat_value.clear();
 				class_name.clear();
 				html << indent(4) << "<td";

@@ -20,16 +20,27 @@ project(FTM)
 
 set(CMAKE_CXX_STANDARD 23)
 
-aux_source_directory(src coresrc)
-add_executable(FTM ${coresrc})
+aux_source_directory(src/lib ftm_lib)
+aux_source_directory(src ftm_exe)
+add_library(ftml ${ftm_lib})
+add_executable(ftm ${ftm_exe})
 
 add_subdirectory(Henifig)
 
-target_include_directories(FTM PUBLIC
+target_include_directories(ftml PUBLIC
     include
     nlohmann/json/include
 )
 
-target_link_libraries(FTM PUBLIC
+target_link_libraries(ftml PUBLIC
     henifig
+)
+
+target_include_directories(ftm PUBLIC
+    include
+    nlohmann/json/include
+)
+
+target_link_libraries(ftm PUBLIC
+    ftml
 )

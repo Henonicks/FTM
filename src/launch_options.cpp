@@ -17,44 +17,44 @@
 
 #include "ftm/launch_options.hpp"
 
-#include "ftm/ftm.hpp"
-#include "ftm/exception.hpp"
+#include "ftm/lib/ftm.hpp"
+#include "ftm/lib/exception.hpp"
 
 int argc;
 const char** argv;
 
 int opt_it = 1;
 
-void pass_options(const int argc_arg, const char* argv_arg[]) {
+void ftm::pass_options(const int argc_arg, const char* argv_arg[]) {
 	argc = argc_arg;
 	argv = argv_arg;
 }
 
-int curr_opt() {
+int ftm::curr_opt() {
 	return opt_it;
 }
 
-int adv_opt() {
+int ftm::adv_opt() {
 	return ++opt_it;
 }
 
-void exec(const std::string_view cmd) {
+void ftm::exec(const std::string_view cmd) {
 	launch_option_functions.at(cmd.data())();
 }
 
-auto alias = exec;
+auto alias = ftm::exec;
 
 [[nodiscard]] std::string_view read_next(const bool fatal = false) {
-	if (adv_opt() < argc) {
-		return argv[curr_opt()];
+	if (ftm::adv_opt() < argc) {
+		return argv[ftm::curr_opt()];
 	}
 	if (fatal) {
-		throw missing_launch_option_argument_exception();
+		throw ftm::missing_launch_option_argument_exception();
 	}
 	return "";
 }
 
-extern const std::unordered_map <std::string_view, std::function <void()>> launch_option_functions = {
+extern const std::unordered_map <std::string_view, std::function <void()>> ftm::launch_option_functions = {
 	{"-y", [] {
 		AUTOCONFIRM = true;
 	}},
@@ -63,49 +63,49 @@ extern const std::unordered_map <std::string_view, std::function <void()>> launc
 	}},
 	{"--funament-number", [] {
 		FUNAMENT_NUMBER_SET = true;
-		FUNAMENT_NUMBER = std::stoi(read_next(true).data());
+		opts.funament_number = std::stoi(read_next(true).data());
 	}},
 	{"--generate-players", [] {
-		GENERATE_PLAYERS = true;
+		opts.generate_players = true;
 	}},
 	{"--jolly", [] {
-		JOLLY = true;
+		opts.jolly = true;
 	}},
 	{"-i", [] {
 		alias("--input");
 	}},
 	{"--input", [] {
-		INPUT_FILE = read_next(true);
+		opts.input_file = read_next(true);
 	}},
 	{"-p", [] {
 		alias("--player-file");
 	}},
 	{"--player-file", [] {
-		PLAYER_FILE = read_next(true);
+		opts.player_file = read_next(true);
 	}},
 	{"-o", [] {
 		alias("--output");
 	}},
 	{"--output", [] {
-		OUTPUT_FILE = read_next(true);
+		opts.output_file = read_next(true);
 	}},
 	{"-t", [] {
 		alias("--scrim-type");
 	}},
 	{"--scrim-type", [] {
-		SCRIM_TYPE = read_next(true);
+		opts.scrim_type_str = read_next(true);
 	}},
 	{"-s", [] {
 		alias("--spec");
 	}},
 	{"--spec", [] {
-		SPEC_FILE = read_next(true);
+		opts.spec_file = read_next(true);
 	}},
 	{"--max-matches", [] {
-		MAX_MATCHES = std::stoi(read_next(true).data());
+		opts.max_matches = std::stoi(read_next(true).data());
 	}},
 	{"--date-time", [] {
 		FUNAMENT_DATE_TIME_SET = true;
-		FUNAMENT_DATE_TIME = read_next();
+		opts.funament_date_time = read_next();
 	}},
 };

@@ -19,4 +19,8 @@
 
 #include <nlohmann/json.hpp>
 
-bool convert_killrace(const nlohmann::json& json);
+#include "ftm.hpp"
+
+namespace ftm {
+	bool convert_killrace(const nlohmann::json& json, const options_t& options);
+}
