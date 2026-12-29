@@ -23,6 +23,8 @@
 
 #include <fstream>
 
+// TODO: rethink the options params in the functions
+
 struct player_stats_t {
 	time_t began{};
 	std::map <std::string_view, int> stats;
@@ -34,7 +36,7 @@ struct player_stats_t {
 	}
 };
 
-std::map <std::string, std::vector <player_stats_t>> player_stats;
+using player_stats_map = std::map <std::string, std::vector <player_stats_t>>;
 
 struct stat_translation_t {
 	std::string_view alt, tooltip, text;
@@ -51,7 +53,7 @@ constexpr std::string set_class(const std::string_view class_name) {
 	return !class_name.empty() ? std::format(R"( class="{}")", class_name) : "";
 }
 
-constexpr int get_total_points(const std::string& player, const ftm::options_t& options) {
+constexpr int get_total_points(const std::string& player, const ftm::options_t& options, player_stats_map& player_stats) {
 	int res{};
 	for (int i = 0; i < std::min <int>(options.max_matches, player_stats[player].size()); i++) {
 		res += player_stats[player][i].points();
@@ -91,6 +93,7 @@ constexpr std::string_view get_asset_type(const std::string& s, const ftm::optio
 }
 
 bool ftm::convert_killrace(const nlohmann::json& json, const options_t& options, meta_t& data) {
+	player_stats_map player_stats;
 	henifig::config_t spec;
 	try {
 		spec.open(options.spec_file); // not sure how to select the team complexion atm
@@ -199,9 +202,9 @@ bool ftm::convert_killrace(const nlohmann::json& json, const options_t& options,
 			return s1.points() > s2.points();
 		});
 	}
-	std::ranges::sort(data.players, [&options](const std::string& p1, const std::string& p2) {
-		const int points1 = get_total_points(p1, options);
-		const int points2 = get_total_points(p2, options);
+	std::ranges::sort(data.players, [&options, &player_stats](const std::string& p1, const std::string& p2) {
+		const int points1 = get_total_points(p1, options, player_stats);
+		const int points2 = get_total_points(p2, options, player_stats);
 		if (points1 == points2) {
 			const int size1 = player_stats[p1].size();
 			const int size2 = player_stats[p2].size();
@@ -223,7 +226,7 @@ bool ftm::convert_killrace(const nlohmann::json& json, const options_t& options,
 
 	for (int i = 0; i < data.players.size(); i++) {
 		const std::string& player_name = data.players[i];
-		if (i != 0 && get_total_points(player_name, options) == get_total_points(data.players[i - 1], options)) {
+		if (i != 0 && get_total_points(player_name, options, player_stats) == get_total_points(data.players[i - 1], options, player_stats)) {
 			data.fair_placements[player_name] = data.fair_placements[data.players[i - 1]];
 		}
 		else {
