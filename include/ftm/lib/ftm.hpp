@@ -45,7 +45,13 @@ namespace ftm {
 		int funament_number{};
 		std::string funament_date_time = make_date_time();
 
-		std::string_view get_seasonal_type() const;
+		[[nodiscard]] std::string_view get_seasonal_type() const;
+	};
+
+	struct meta_t {
+		std::vector <std::string> players; // the only players to put on the leaderboard
+		std::unordered_map <std::string, int> fair_placements; // if someone has the same amount of points as someone else,
+		std::map <int, int> places;                            // a fair way to place them is to put them on the same place as the other player
 	};
 
 	inline scrim_types scrim_type_from_str(const std::string_view str) {
@@ -61,14 +67,9 @@ namespace ftm {
 
 	inline options_t opts;
 
-	inline std::vector <std::string> players; // the only players to put on the leaderboard
-	inline std::unordered_map <std::string, int> fair_placements; // if someone has the same amount of points as someone else,
-	                                          // a fair way to place them is to put them on the same place as the other player
-	inline std::map <int, int> places;
-
 	bool confirm();
 
-	bool convert(const options_t& options = opts);
+	bool convert(const options_t& options = opts, meta_t meta = {});
 
 	constexpr std::string indent(const size_t n = 1) {
 		return std::string(n * 4, ' ');

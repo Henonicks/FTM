@@ -48,7 +48,7 @@ bool ftm::confirm() {
 	return false;
 }
 
-bool ftm::convert(const options_t& options) {
+bool ftm::convert(const options_t& options, meta_t meta) {
 	if (options.generate_players) {
 		if (!generate_players(options)) {
 			return false;
@@ -61,7 +61,7 @@ bool ftm::convert(const options_t& options) {
 	}
 	nlohmann::json json = std::move(res.value()["data"]);
 
-	{
+	if (meta.players.empty()) {
 		std::ifstream players_file;
 		players_file.open(options.player_file.data());
 
@@ -82,7 +82,7 @@ bool ftm::convert(const options_t& options) {
 			std::erase(curr_player, '\n');
 			const std::string lower_curr_player = to_lower(curr_player);
 			if (!unique_players.contains(lower_curr_player) && json_players.contains(lower_curr_player)) {
-				players.push_back(json_players[lower_curr_player]);
+				meta.players.push_back(json_players[lower_curr_player]);
 				unique_players.insert(lower_curr_player);
 			}
 		}
@@ -90,7 +90,7 @@ bool ftm::convert(const options_t& options) {
 
 	switch (scrim_type_from_str(options.scrim_type_str)) {
 	case scrim_types::killrace_solo:
-		return convert_killrace(json, options);
+		return convert_killrace(json, options, meta);
 	default:
 		std::cerr << "Scrim type unimplemented!\n";
 		return false;

@@ -90,7 +90,7 @@ constexpr std::string_view get_asset_type(const std::string& s, const ftm::optio
 	return type;
 }
 
-bool ftm::convert_killrace(const nlohmann::json& json, const options_t& options) {
+bool ftm::convert_killrace(const nlohmann::json& json, const options_t& options, meta_t& data) {
 	henifig::config_t spec;
 	try {
 		spec.open(options.spec_file); // not sure how to select the team complexion atm
@@ -199,7 +199,7 @@ bool ftm::convert_killrace(const nlohmann::json& json, const options_t& options)
 			return s1.points() > s2.points();
 		});
 	}
-	std::ranges::sort(players, [&options](const std::string& p1, const std::string& p2) {
+	std::ranges::sort(data.players, [&options](const std::string& p1, const std::string& p2) {
 		const int points1 = get_total_points(p1, options);
 		const int points2 = get_total_points(p2, options);
 		if (points1 == points2) {
@@ -221,19 +221,19 @@ bool ftm::convert_killrace(const nlohmann::json& json, const options_t& options)
 		});
 	}
 
-	for (int i = 0; i < players.size(); i++) {
-		const std::string& player_name = players[i];
-		if (i != 0 && get_total_points(player_name, options) == get_total_points(players[i - 1], options)) {
-			fair_placements[player_name] = fair_placements[players[i - 1]];
+	for (int i = 0; i < data.players.size(); i++) {
+		const std::string& player_name = data.players[i];
+		if (i != 0 && get_total_points(player_name, options) == get_total_points(data.players[i - 1], options)) {
+			data.fair_placements[player_name] = data.fair_placements[data.players[i - 1]];
 		}
 		else {
-			fair_placements[player_name] = i + 1;
+			data.fair_placements[player_name] = i + 1;
 		}
-		if (i == 0 || places.rbegin()->first != fair_placements[player_name]) {
-			places[fair_placements[player_name]] = 1;
+		if (i == 0 || data.places.rbegin()->first != data.fair_placements[player_name]) {
+			data.places[data.fair_placements[player_name]] = 1;
 		}
 		else {
-			++places.rbegin()->second;
+			++data.places.rbegin()->second;
 		}
 	}
 
@@ -244,8 +244,8 @@ bool ftm::convert_killrace(const nlohmann::json& json, const options_t& options)
 	// 	return "";
 	// };
 
-	for (int i = 0; i < players.size(); i++) {
-		const std::string& player_name = players[i];
+	for (int i = 0; i < data.players.size(); i++) {
+		const std::string& player_name = data.players[i];
 		const int matches = player_stats[player_name].size();
 
 		std::string stat_name;
@@ -261,14 +261,14 @@ bool ftm::convert_killrace(const nlohmann::json& json, const options_t& options)
 		stat_name = "standing";
 		html << indent(4) << "<td";
 		append_class(class_name, element_classes.at(stat_name));
-		const int fair_placement = fair_placements[players[i]];
-		const int place_count = places[fair_placements[players[i]]];
+		const int fair_placement = data.fair_placements[data.players[i]];
+		const int place_count = data.places[data.fair_placements[data.players[i]]];
 		if (i + 1 != fair_placement && i + 1 < fair_placement + place_count) {
 			append_class(class_name, "fair-placement");
 		}
 		html << set_class(class_name) << '>';
 		if (i + 1 == fair_placement) {
-			html << fair_placements[player_name];
+			html << data.fair_placements[player_name];
 		}
 		html << "</td>" << '\n';
 		html << '\n';
@@ -277,7 +277,7 @@ bool ftm::convert_killrace(const nlohmann::json& json, const options_t& options)
 		html << indent(4) << "<td";
 		html << set_class(element_classes.at(stat_name).get <std::string>());
 		html << ">";
-		html << players[i] << "</td>" << '\n';
+		html << data.players[i] << "</td>" << '\n';
 		html << '\n';
 
 		const auto put_stats = [&](const std::string& stat) {

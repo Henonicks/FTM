@@ -22,5 +22,5 @@
 #include "ftm.hpp"
 
 namespace ftm {
-	bool convert_killrace(const nlohmann::json& json, const options_t& options);
+	bool convert_killrace(const nlohmann::json& json, const options_t& options, meta_t& data);
 }
